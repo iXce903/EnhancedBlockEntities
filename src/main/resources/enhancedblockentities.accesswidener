@@ -1,5 +1,7 @@
-accessWidener	v2	named
-accessible	class	net/minecraft/client/option/SimpleOption$Callbacks
-accessible	field	net/minecraft/client/gui/screen/ingame/AbstractSignEditScreen	blockEntity	Lnet/minecraft/block/entity/SignBlockEntity;
-accessible	method	net/minecraft/client/texture/NativeImage	write	(Ljava/nio/channels/WritableByteChannel;)Z
-accessible	field	net/minecraft/client/gui/DrawContext	state	Lnet/minecraft/client/gui/render/state/GuiRenderState;
+accessWidener v2 official
+
+accessible class net/minecraft/client/OptionInstance$ValueSet
+accessible field net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen sign Lnet/minecraft/world/level/block/entity/SignBlockEntity;
+accessible method com/mojang/blaze3d/platform/NativeImage writeToChannel (Ljava/nio/channels/WritableByteChannel;)Z
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;

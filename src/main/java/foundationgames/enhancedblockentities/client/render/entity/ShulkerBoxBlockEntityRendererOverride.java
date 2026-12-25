@@ -1,69 +1,63 @@
 package foundationgames.enhancedblockentities.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import foundationgames.enhancedblockentities.client.render.BlockEntityRendererOverride;
 import foundationgames.enhancedblockentities.util.EBEUtil;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.model.BlockStateModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.RotationAxis;
 
 public class ShulkerBoxBlockEntityRendererOverride extends BlockEntityRendererOverride {
-   private final Map<DyeColor, BlockStateModel> models = new HashMap<>();
-   private final Consumer<Map<DyeColor, BlockStateModel>> modelMapFiller;
+    private final Map<DyeColor, BlockStateModel> models = new HashMap<>();
+    private final Consumer<Map<DyeColor, BlockStateModel>> modelMapFiller;
 
-   public ShulkerBoxBlockEntityRendererOverride(Consumer<Map<DyeColor, BlockStateModel>> modelMapFiller) {
-      this.modelMapFiller = modelMapFiller;
-   }
+    public ShulkerBoxBlockEntityRendererOverride(Consumer<Map<DyeColor, BlockStateModel>> modelMapFiller) {
+        this.modelMapFiller = modelMapFiller;
+    }
 
-   @Override
-   public void render(
-      BlockEntityRenderer<BlockEntity> renderer,
-      BlockEntity blockEntity,
-      float tickDelta,
-      MatrixStack matrices,
-      VertexConsumerProvider output,
-      int light,
-      int overlay
-   ) {
-      if (this.models.isEmpty()) {
-         this.modelMapFiller.accept(this.models);
-      }
+    @Override
+    public void render(BlockEntityRenderer<BlockEntity, ?> renderer, BlockEntityRenderState renderState, BlockEntity blockEntity, float tickDelta, PoseStack matrices, SubmitNodeCollector output, int light, int overlay) {
+        if (models.isEmpty()) modelMapFiller.accept(models);
+        if (blockEntity instanceof ShulkerBoxBlockEntity entity) {
+            Direction dir = Direction.UP;
+            BlockState state = entity.getLevel().getBlockState(entity.getBlockPos());
+            if (state.getBlock() instanceof ShulkerBoxBlock) {
+                dir = state.getValue(ShulkerBoxBlock.FACING);
+            }
+            matrices.pushPose();
 
-      if (blockEntity instanceof ShulkerBoxBlockEntity entity) {
-         Direction dir = Direction.UP;
-         BlockState state = entity.getWorld().getBlockState(entity.getPos());
-         if (state.getBlock() instanceof ShulkerBoxBlock) {
-            dir = (Direction)state.get(ShulkerBoxBlock.FACING);
-         }
+            float animation = entity.getProgress(tickDelta);
 
-         matrices.push();
-         float animation = entity.getAnimationProgress(tickDelta);
-         matrices.translate(0.5, 0.5, 0.5);
-         EBEUtil.rotate(matrices, dir.getRotationQuaternion());
-         EBEUtil.rotate(matrices, RotationAxis.POSITIVE_Y.rotationDegrees(270.0F * animation));
-         matrices.translate(-0.5, -0.5, -0.5);
-         matrices.translate(0.0F, animation * 0.5F, 0.0F);
-         BlockStateModel lidModel = this.models.get(entity.getColor());
-         if (lidModel != null) {
-            EBEUtil.renderBakedModel(output, blockEntity.getCachedState(), matrices, lidModel, light, overlay);
-         }
+            matrices.translate(0.5, 0.5, 0.5);
+            EBEUtil.rotate(matrices, dir.getRotation());
+            EBEUtil.rotate(matrices, Axis.YP.rotationDegrees(270 * animation));
+            matrices.translate(-0.5, -0.5, -0.5);
 
-         matrices.pop();
-      }
-   }
+            matrices.translate(0, animation * 0.5f, 0);
 
-   @Override
-   public void onModelsReload() {
-      this.models.clear();
-   }
+            var lidModel = models.get(entity.getColor());
+            if (lidModel != null) {
+                EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices, lidModel, light, overlay);
+            }
+
+            matrices.popPose();
+        }
+    }
+
+    @Override
+    public void onModelsReload() {
+        this.models.clear();
+    }
 }

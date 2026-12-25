@@ -1,8 +1,12 @@
 {
+  "package": "foundationgames.enhancedblockentities.mixin",
   "required": true,
   "minVersion": "0.8",
-  "package": "foundationgames.enhancedblockentities.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [],
   "client": [
     "AbstractBlockStateMixin",
     "AbstractSignBlockEntityRenderAccessor",
@@ -10,6 +14,7 @@
     "BlockEntityRenderDispatcherMixin",
     "BuiltChunkMixin",
     "ChestBlockEntityMixin",
+    "ConditionalItemModelPropertiesMixin",
     "DecoratedPotBlockEntityMixin",
     "EnderChestBlockEntityMixin",
     "LifecycledResourceManagerImplMixin",
@@ -18,8 +23,5 @@
     "SignEditScreenMixin",
     "VideoOptionsScreenMixin",
     "WorldRendererMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  }
+  ]
 }

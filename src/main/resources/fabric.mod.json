@@ -13,11 +13,11 @@
   ],
   "contact": {
     "homepage": "https://github.com/iXce903/EnhancedBlockEntities",
-    "sources": "https://github.com/iXce903/EnhancedBlockEntities/tree/1.21.x",
+    "sources": "https://github.com/iXce903/EnhancedBlockEntities/tree/26.x",
     "issues": "https://github.com/iXce903/EnhancedBlockEntities/issues"
   },
   "license": "LGPL-3.0-only",
-  "icon": "assets/enhancedblockentities/icon.png",
+  "icon": "icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -32,9 +32,10 @@
     "enhancedblockentities.sodium.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.17.0",
-    "fabric-api": ">=0.128.2",
-    "minecraft": ">=1.21.6 <=1.21.8"
+    "fabricloader": ">=${loader}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft}",
+    "java": ">=25"
   },
   "breaks": {
     "optifabric": "*"

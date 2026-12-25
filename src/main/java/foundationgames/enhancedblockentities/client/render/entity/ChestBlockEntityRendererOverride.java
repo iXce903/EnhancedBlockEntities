@@ -1,113 +1,100 @@
 package foundationgames.enhancedblockentities.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import foundationgames.enhancedblockentities.client.render.BlockEntityRendererOverride;
 import foundationgames.enhancedblockentities.util.EBEUtil;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.LidOpenable;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.model.BlockStateModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.RotationAxis;
 
 public class ChestBlockEntityRendererOverride extends BlockEntityRendererOverride {
-   private BlockStateModel[] models = null;
-   private final Supplier<BlockStateModel[]> modelGetter;
-   private final Function<BlockEntity, Integer> modelSelector;
+    private BlockStateModel[] models = null;
+    private final Supplier<BlockStateModel[]> modelGetter;
+    private final Function<BlockEntity, Integer> modelSelector;
 
-   public ChestBlockEntityRendererOverride(Supplier<BlockStateModel[]> modelGetter, Function<BlockEntity, Integer> modelSelector) {
-      this.modelGetter = modelGetter;
-      this.modelSelector = modelSelector;
-   }
+    public ChestBlockEntityRendererOverride(Supplier<BlockStateModel[]> modelGetter, Function<BlockEntity, Integer> modelSelector) {
+        this.modelGetter = modelGetter;
+        this.modelSelector = modelSelector;
+    }
 
-   @Override
-   public void render(
-      BlockEntityRenderer<BlockEntity> renderer,
-      BlockEntity blockEntity,
-      float tickDelta,
-      MatrixStack matrices,
-      VertexConsumerProvider output,
-      int light,
-      int overlay
-   ) {
-      BlockStateModel[] lids = this.resolveModels();
-      if (lids != null) {
-         if (blockEntity instanceof LidOpenable) {
-            matrices.push();
-            LidOpenable chest = getLidAnimationHolder(blockEntity, tickDelta);
-            matrices.translate(0.5F, 0.0F, 0.5F);
-            Direction dir = (Direction)blockEntity.getCachedState().get(ChestBlock.FACING);
-            EBEUtil.rotate(matrices, RotationAxis.POSITIVE_Y.rotationDegrees(180 - EBEUtil.angle(dir)));
-            matrices.translate(-0.5F, 0.0F, -0.5F);
-            float yPiv = 0.5625F;
-            float zPiv = 0.9375F;
-            matrices.translate(0.0F, yPiv, zPiv);
-            float rot = chest.getAnimationProgress(tickDelta);
-            rot = 1.0F - rot;
-            rot = 1.0F - rot * rot * rot;
-            EBEUtil.rotate(matrices, RotationAxis.POSITIVE_X.rotationDegrees(rot * 90.0F));
-            matrices.translate(0.0F, -yPiv, -zPiv);
-            EBEUtil.renderBakedModel(output, blockEntity.getCachedState(), matrices, lids[this.modelSelector.apply(blockEntity)], light, overlay);
-            matrices.pop();
-         }
-      }
-   }
+    @Override
+    public void render(BlockEntityRenderer<BlockEntity, ?> renderer, BlockEntityRenderState renderState, BlockEntity blockEntity, float tickDelta, PoseStack matrices, SubmitNodeCollector output, int light, int overlay) {
+        var lids = resolveModels();
+        if (lids == null) return;
 
-   private BlockStateModel[] resolveModels() {
-      if (this.models != null) {
-         return this.models;
-      } else {
-         BlockStateModel[] fetched = this.modelGetter.get();
-         if (fetched == null) {
-            return null;
-         } else {
-            for (BlockStateModel model : fetched) {
-               if (model == null) {
-                  return fetched;
-               }
+        if (blockEntity instanceof LidBlockEntity) {
+            matrices.pushPose();
+
+            LidBlockEntity chest = getLidAnimationHolder(blockEntity, tickDelta);
+            matrices.translate(0.5f, 0, 0.5f);
+            Direction dir = blockEntity.getBlockState().getValue(ChestBlock.FACING);
+            EBEUtil.rotate(matrices, Axis.YP.rotationDegrees(180 - EBEUtil.angle(dir)));
+            matrices.translate(-0.5f, 0, -0.5f);
+            float yPiv = 9f / 16;
+            float zPiv = 15f / 16;
+            matrices.translate(0, yPiv, zPiv);
+            float rot = chest.getOpenNess(tickDelta);
+            rot = 1f - rot;
+            rot = 1f - (rot * rot * rot);
+            EBEUtil.rotate(matrices, Axis.XP.rotationDegrees(rot * 90));
+            matrices.translate(0, -yPiv, -zPiv);
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices, lids[modelSelector.apply(blockEntity)], light, overlay);
+
+            matrices.popPose();
+        }
+    }
+
+    private BlockStateModel[] resolveModels() {
+        if (models != null) return models;
+
+        var fetched = modelGetter.get();
+        if (fetched == null) return null;
+
+        for (var model : fetched) {
+            if (model == null) return fetched;
+        }
+
+        models = fetched;
+        return fetched;
+    }
+
+    public static LidBlockEntity getLidAnimationHolder(BlockEntity blockEntity, float tickDelta) {
+        LidBlockEntity chest = (LidBlockEntity)blockEntity;
+
+        BlockState state = blockEntity.getBlockState();
+        if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            BlockEntity neighbor = null;
+            BlockPos pos = blockEntity.getBlockPos();
+            Direction facing = state.getValue(ChestBlock.FACING);
+            switch (state.getValue(ChestBlock.TYPE)) {
+                case LEFT -> neighbor = blockEntity.getLevel().getBlockEntity(pos.relative(facing.getClockWise()));
+                case RIGHT -> neighbor = blockEntity.getLevel().getBlockEntity(pos.relative(facing.getCounterClockWise()));
             }
-
-            this.models = fetched;
-            return fetched;
-         }
-      }
-   }
-
-   public static LidOpenable getLidAnimationHolder(BlockEntity blockEntity, float tickDelta) {
-      LidOpenable chest = (LidOpenable)blockEntity;
-      BlockState state = blockEntity.getCachedState();
-      if (state.contains(ChestBlock.CHEST_TYPE) && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE) {
-         BlockEntity neighbor = null;
-         BlockPos pos = blockEntity.getPos();
-         Direction facing = (Direction)state.get(ChestBlock.FACING);
-         switch ((ChestType)state.get(ChestBlock.CHEST_TYPE)) {
-            case LEFT:
-               neighbor = blockEntity.getWorld().getBlockEntity(pos.offset(facing.rotateYClockwise()));
-               break;
-            case RIGHT:
-               neighbor = blockEntity.getWorld().getBlockEntity(pos.offset(facing.rotateYCounterclockwise()));
-         }
-
-         if (neighbor instanceof LidOpenable) {
-            float nAnim = ((LidOpenable)neighbor).getAnimationProgress(tickDelta);
-            if (nAnim > chest.getAnimationProgress(tickDelta)) {
-               chest = (LidOpenable)neighbor;
+            if (neighbor instanceof LidBlockEntity) {
+                float nAnim = ((LidBlockEntity)neighbor).getOpenNess(tickDelta);
+                if (nAnim > chest.getOpenNess(tickDelta)) {
+                    chest = ((LidBlockEntity)neighbor);
+                }
             }
-         }
-      }
+        }
 
-      return chest;
-   }
+        return chest;
+    }
 
-   @Override
-   public void onModelsReload() {
-      this.models = null;
-   }
+    @Override
+    public void onModelsReload() {
+        this.models = null;
+    }
 }

@@ -1,28 +1,24 @@
 package foundationgames.enhancedblockentities.mixin;
 
 import foundationgames.enhancedblockentities.config.gui.option.ConfigButtonOption;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.option.GameOptionsScreen;
-import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.option.SimpleOption;
-import net.minecraft.text.Text;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin({VideoOptionsScreen.class})
-public abstract class VideoOptionsScreenMixin extends GameOptionsScreen {
-   public VideoOptionsScreenMixin(Screen lastScreen, GameOptions options, Text title) {
-      super(lastScreen, options, title);
-   }
+@Mixin(VideoSettingsScreen.class)
+public abstract class VideoOptionsScreenMixin extends OptionsSubScreen {
+    public VideoOptionsScreenMixin(Screen lastScreen, Options options, Component title) {
+        super(lastScreen, options, title);
+    }
 
-   @Inject(
-      method = {"addOptions"},
-      at = {@At("TAIL")}
-   )
-   private void enhanced_bes$addEBEOptionButton(CallbackInfo ci) {
-      this.body.addAll(new SimpleOption[]{ConfigButtonOption.getOption(this)});
-   }
+    @Inject(method = "addOptions", at = @At("TAIL"))
+    private void enhanced_bes$addEBEOptionButton(CallbackInfo ci) {
+        this.list.addSmall(ConfigButtonOption.getOption(this));
+    }
 }

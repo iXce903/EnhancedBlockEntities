@@ -1,68 +1,58 @@
 package foundationgames.enhancedblockentities.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import foundationgames.enhancedblockentities.client.model.ModelIdentifiers;
 import foundationgames.enhancedblockentities.client.render.BlockEntityRendererOverride;
 import foundationgames.enhancedblockentities.util.EBEUtil;
-import net.minecraft.block.entity.BellBlockEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.model.BlockStateModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class BellBlockEntityRendererOverride extends BlockEntityRendererOverride {
-   private BlockStateModel bellModel = null;
+    private BlockStateModel bellModel = null;
 
-   @Override
-   public void render(
-      BlockEntityRenderer<BlockEntity> renderer,
-      BlockEntity blockEntity,
-      float tickDelta,
-      MatrixStack matrices,
-      VertexConsumerProvider output,
-      int light,
-      int overlay
-   ) {
-      if (this.bellModel == null) {
-         this.bellModel = this.getBellModel();
-      }
-
-      if (this.bellModel != null && blockEntity instanceof BellBlockEntity self) {
-         float ringTicks = self.ringTicks + tickDelta;
-         float bellPitch = 0.0F;
-         float bellRoll = 0.0F;
-         if (self.ringing) {
-            float swingAngle = MathHelper.sin(ringTicks / (float) Math.PI) / (4.0F + ringTicks / 3.0F);
-            if (self.lastSideHit == Direction.NORTH) {
-               bellPitch = -swingAngle;
-            } else if (self.lastSideHit == Direction.SOUTH) {
-               bellPitch = swingAngle;
-            } else if (self.lastSideHit == Direction.EAST) {
-               bellRoll = -swingAngle;
-            } else if (self.lastSideHit == Direction.WEST) {
-               bellRoll = swingAngle;
+    @Override
+    public void render(BlockEntityRenderer<BlockEntity, ?> renderer, BlockEntityRenderState renderState, BlockEntity blockEntity, float tickDelta, PoseStack matrices, SubmitNodeCollector output, int light, int overlay) {
+        if (bellModel == null) bellModel = getBellModel();
+        if (bellModel != null && blockEntity instanceof BellBlockEntity self) {
+            float ringTicks = (float)self.ticks + tickDelta;
+            float bellPitch = 0.0F;
+            float bellRoll = 0.0F;
+            if (self.shaking) {
+                float swingAngle = Mth.sin(ringTicks / (float)Math.PI) / (4.0F + ringTicks / 3.0F);
+                if (self.clickDirection == Direction.NORTH) {
+                    bellPitch = -swingAngle;
+                } else if (self.clickDirection == Direction.SOUTH) {
+                    bellPitch = swingAngle;
+                } else if (self.clickDirection == Direction.EAST) {
+                    bellRoll = -swingAngle;
+                } else if (self.clickDirection == Direction.WEST) {
+                    bellRoll = swingAngle;
+                }
             }
-         }
+            matrices.pushPose();
+            matrices.translate(8f/16, 12f/16, 8f/16);
+            EBEUtil.rotate(matrices, Axis.XP.rotation(bellPitch));
+            EBEUtil.rotate(matrices, Axis.ZP.rotation(bellRoll));
+            matrices.translate(-8f/16, -12f/16, -8f/16);
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices, bellModel, light, overlay);
 
-         matrices.push();
-         matrices.translate(0.5F, 0.75F, 0.5F);
-         EBEUtil.rotate(matrices, RotationAxis.POSITIVE_X.rotation(bellPitch));
-         EBEUtil.rotate(matrices, RotationAxis.POSITIVE_Z.rotation(bellRoll));
-         matrices.translate(-0.5F, -0.75F, -0.5F);
-         EBEUtil.renderBakedModel(output, blockEntity.getCachedState(), matrices, this.bellModel, light, overlay);
-         matrices.pop();
-      }
-   }
+            matrices.popPose();
+        }
+    }
 
-   private BlockStateModel getBellModel() {
-      return ModelIdentifiers.getBakedModel(ModelIdentifiers.BELL_BODY);
-   }
+    private BlockStateModel getBellModel() {
+        return ModelIdentifiers.getBakedModel(ModelIdentifiers.BELL_BODY);
+    }
 
-   @Override
-   public void onModelsReload() {
-      this.bellModel = null;
-   }
+    @Override
+    public void onModelsReload() {
+        bellModel = null;
+    }
 }

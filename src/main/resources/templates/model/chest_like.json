@@ -2,6 +2,6 @@
   "parent": "block/![parent]",
   "textures": {
     ![particle]
-    "chest": "entity/chest/![chest_tex]"
+    "chest": "block/ebe/entity/chest/![chest_tex]"
   }
 }

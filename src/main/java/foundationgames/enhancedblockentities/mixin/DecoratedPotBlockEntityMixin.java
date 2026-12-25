@@ -2,73 +2,65 @@ package foundationgames.enhancedblockentities.mixin;
 
 import foundationgames.enhancedblockentities.util.WorldUtil;
 import foundationgames.enhancedblockentities.util.duck.AppearanceStateHolder;
-import net.minecraft.block.entity.DecoratedPotBlockEntity;
-import net.minecraft.storage.ReadView;
-import net.minecraft.world.World;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({DecoratedPotBlockEntity.class})
+@Mixin(DecoratedPotBlockEntity.class)
 public class DecoratedPotBlockEntityMixin implements AppearanceStateHolder {
-   @Unique
-   private int enhanced_bes$modelState = 0;
-   @Unique
-   private int enhanced_bes$renderState = 0;
+    @Unique private int enhanced_bes$modelState = 0;
+    @Unique private int enhanced_bes$renderState = 0;
 
-   @Inject(
-      method = {"readData"},
-      at = {@At("TAIL")}
-   )
-   private void enhanced_bes$updateChunkOnPatternsLoaded(ReadView input, CallbackInfo ci) {
-      DecoratedPotBlockEntity self = (DecoratedPotBlockEntity)(Object)this;
-      if (self.getWorld() != null && self.getWorld().isClient()) {
-         WorldUtil.rebuildChunk(self.getWorld(), self.getPos());
-      }
-   }
+    @Inject(method = "loadAdditional", at = @At("TAIL"))
+    private void enhanced_bes$updateChunkOnPatternsLoaded(ValueInput input, CallbackInfo ci) {
+        var self = (DecoratedPotBlockEntity)(Object)this;
 
-   @Inject(
-      method = {"onSyncedBlockEvent"},
-      at = {@At(
-         value = "RETURN",
-         shift = Shift.BEFORE,
-         ordinal = 0
-      )}
-   )
-   private void enhanced_bes$updateOnWobble(int type, int data, CallbackInfoReturnable<Boolean> cir) {
-      DecoratedPotBlockEntity self = (DecoratedPotBlockEntity)(Object)this;
-      World world = self.getWorld();
-      if (self.lastWobbleType != null) {
-         this.updateAppearanceState(1, world, self.getPos());
-         WorldUtil.scheduleTimed(world, self.lastWobbleTime + self.lastWobbleType.lengthInTicks, () -> {
-            if (self.getWorld().getTime() >= self.lastWobbleTime + self.lastWobbleType.lengthInTicks) {
-               this.updateAppearanceState(0, world, self.getPos());
-            }
-         });
-      }
-   }
+        if (self.getLevel() != null && self.getLevel().isClientSide()) {
+            WorldUtil.rebuildChunk(self.getLevel(), self.getBlockPos());
+        }
+    }
 
-   @Override
-   public int getModelState() {
-      return this.enhanced_bes$modelState;
-   }
+    @Inject(method = "triggerEvent", at = @At(value = "RETURN", shift = At.Shift.BEFORE, ordinal = 0))
+    private void enhanced_bes$updateOnWobble(int type, int data, CallbackInfoReturnable<Boolean> cir) {
+        var self = (DecoratedPotBlockEntity)(Object)this;
+        var world = self.getLevel();
 
-   @Override
-   public void setModelState(int state) {
-      this.enhanced_bes$modelState = state;
-   }
+        if (self.lastWobbleStyle == null) {
+            return;
+        }
 
-   @Override
-   public int getRenderState() {
-      return this.enhanced_bes$renderState;
-   }
+        this.updateAppearanceState(1, world, self.getBlockPos());
 
-   @Override
-   public void setRenderState(int state) {
-      this.enhanced_bes$renderState = state;
-   }
+        WorldUtil.scheduleTimed(world, self.wobbleStartedAtTick + self.lastWobbleStyle.duration,
+                () -> {
+                    if (self.getLevel().getGameTime() >= self.wobbleStartedAtTick + self.lastWobbleStyle.duration) {
+                        this.updateAppearanceState(0, world, self.getBlockPos());
+                    }
+                });
+    }
+
+    @Override
+    public int getModelState() {
+        return enhanced_bes$modelState;
+    }
+
+    @Override
+    public void setModelState(int state) {
+        this.enhanced_bes$modelState = state;
+    }
+
+    @Override
+    public int getRenderState() {
+        return enhanced_bes$renderState;
+    }
+
+    @Override
+    public void setRenderState(int state) {
+        this.enhanced_bes$renderState = state;
+    }
 }

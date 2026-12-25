@@ -1,17 +1,17 @@
 package foundationgames.enhancedblockentities;
 
 public enum ReloadType {
-   NONE(0),
-   WORLD(1),
-   RESOURCES(2);
+    NONE(0),
+    WORLD(1),
+    RESOURCES(2);
 
-   private final int pertinence;
+    private final int pertinence;
 
-   private ReloadType(int pertinence) {
-      this.pertinence = pertinence;
-   }
+    ReloadType(int pertinence) {
+        this.pertinence = pertinence;
+    }
 
-   public ReloadType or(ReloadType type) {
-      return type.pertinence > this.pertinence ? type : this;
-   }
+    public ReloadType or(ReloadType type) {
+        return type.pertinence > this.pertinence ? type : this;
+    }
 }

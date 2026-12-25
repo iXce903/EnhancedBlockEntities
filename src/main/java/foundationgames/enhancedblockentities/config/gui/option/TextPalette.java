@@ -1,17 +1,25 @@
 package foundationgames.enhancedblockentities.config.gui.option;
 
 public interface TextPalette {
-   TextPalette ON_OFF = opt -> opt < 0.5F ? 7667525 : 16738117;
+    TextPalette ON_OFF = opt -> (opt < 0.5f) ? 0x74ff45 : 0xff6745;
 
-   int getColor(float var1);
+    /**
+     * Return a color based on the amount the option has been cycled through
+     *
+     * @param cycle a value 0-1 representing the progress cycling this palette
+     * @return a RGB color integer
+     */
+    int getColor(float cycle);
 
-   static TextPalette rainbow(float start) {
-      return opt -> {
-         opt += start;
-         float r = 0.5F * (float)Math.cos((Math.PI * 2) * opt) + 0.5F;
-         float g = 0.5F * (float)Math.cos((Math.PI * 2) * (opt - 0.33333334F)) + 0.5F;
-         float b = 0.5F * (float)Math.cos((Math.PI * 2) * (opt - 0.6666667F)) + 0.5F;
-         return (int)(r * 255.0F) << 16 | (int)(g * 255.0F) << 8 | (int)(b * 255.0F);
-      };
-   }
+    static TextPalette rainbow(float start) {
+        return opt -> {
+            opt += start;
+
+            float r = 0.5f * (float)Math.cos(2 * Math.PI * opt) + 0.5f;
+            float g = 0.5f * (float)Math.cos(2 * Math.PI * (opt - 0.333333333f)) + 0.5f;
+            float b = 0.5f * (float)Math.cos(2 * Math.PI * (opt - 0.666666666f)) + 0.5f;
+
+            return ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+        };
+    }
 }

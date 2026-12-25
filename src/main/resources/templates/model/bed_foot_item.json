@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/template_bed_foot_offset",
   "textures": {
-    "bed": "minecraft:entity/bed/![bed]"
+    "bed": "minecraft:block/ebe/entity/bed/![bed]"
   },
   "display": {
     "thirdperson_righthand": {

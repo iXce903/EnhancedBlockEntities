@@ -1,29 +1,31 @@
 package foundationgames.enhancedblockentities.client.model;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
 public final class DynamicModelProvidingPlugin {
-   private static final Map<Identifier, Supplier<DynamicUnbakedModel>> PROVIDERS = new HashMap<>();
+    private static final Map<Identifier, Supplier<DynamicUnbakedModel>> PROVIDERS = new HashMap<>();
 
-   private DynamicModelProvidingPlugin() {
-   }
+    static {
+        CustomUnbakedBlockStateModel.register(DynamicUnbakedModel.Unbaked.TYPE_ID, DynamicUnbakedModel.Unbaked.CODEC);
+    }
 
-   public static void register(Identifier id, Supplier<DynamicUnbakedModel> model) {
-      PROVIDERS.put(id, model);
-   }
+    private DynamicModelProvidingPlugin() {
+    }
 
-   @Nullable
-   public static DynamicUnbakedModel get(Identifier id) {
-      Supplier<DynamicUnbakedModel> provider = PROVIDERS.get(id);
-      return provider != null ? provider.get() : null;
-   }
+    public static void register(Identifier id, Supplier<DynamicUnbakedModel> model) {
+        PROVIDERS.put(id, model);
+    }
 
-   static {
-      CustomUnbakedBlockStateModel.register(DynamicUnbakedModel.Unbaked.TYPE_ID, DynamicUnbakedModel.Unbaked.CODEC);
-   }
+    public static @Nullable DynamicUnbakedModel get(Identifier id) {
+        var provider = PROVIDERS.get(id);
+        return provider != null ? provider.get() : null;
+    }
 }

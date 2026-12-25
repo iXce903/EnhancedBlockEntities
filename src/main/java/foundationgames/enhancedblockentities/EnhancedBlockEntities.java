@@ -2,94 +2,121 @@ package foundationgames.enhancedblockentities;
 
 import foundationgames.enhancedblockentities.client.model.ModelIdentifiers;
 import foundationgames.enhancedblockentities.client.model.item.EBEIsChristmasProperty;
-import foundationgames.enhancedblockentities.client.render.SignRenderManager;
-import foundationgames.enhancedblockentities.client.render.gui.SignGuiElementRenderer;
+import foundationgames.enhancedblockentities.event.EBEEvents;
 import foundationgames.enhancedblockentities.client.resource.template.TemplateLoader;
 import foundationgames.enhancedblockentities.config.EBEConfig;
-import foundationgames.enhancedblockentities.platform.Platform;
 import foundationgames.enhancedblockentities.util.EBEUtil;
 import foundationgames.enhancedblockentities.util.ResourceUtil;
 import foundationgames.enhancedblockentities.util.WorldUtil;
-import java.util.function.Consumer;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.End;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.item.property.bool.BooleanProperties;
+
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
+import foundationgames.enhancedblockentities.client.render.gui.SignGuiElementRenderer;
+import foundationgames.enhancedblockentities.platform.Platform;
+import net.minecraft.client.Minecraft;
+//? if < 26.4 {
+/*import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
+*///?}
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-public final class EnhancedBlockEntities implements ClientModInitializer {
-   public static final String ID = "enhancedblockentities";
-   public static final String NAMESPACE = "ebe";
-   public static final Logger LOG = LogManager.getLogger("Enhanced Block Entities");
-   public static final EBEConfig CONFIG = new EBEConfig();
-   public static final TemplateLoader TEMPLATE_LOADER = new TemplateLoader();
-   public static final String API_V1 = "ebe_v1";
+import java.util.function.Consumer;
 
-   public void onInitializeClient() {
-      initClient();
-      registerLoaderEvents();
-   }
+public final class EnhancedBlockEntities implements net.fabricmc.api.ClientModInitializer {
+    public static final String ID = "enhancedblockentities";
+    public static final String NAMESPACE = "ebe";
+    public static final Logger LOG = LogManager.getLogger("Enhanced Block Entities");
+    public static final EBEConfig CONFIG = new EBEConfig();
 
-   public static void initClient() {
-      Platform.forEachApiEntrypoint("ebe_v1", Consumer.class, (modId, init) -> init.accept((Runnable)EnhancedBlockEntities::load));
-      BooleanProperties.ID_MAPPER.put(EBEUtil.id("ebe_is_christmas"), EBEIsChristmasProperty.CODEC);
-      ModelIdentifiers.init();
-      EBESetup.setupResourceProviders();
-      load();
-   }
+    public static final TemplateLoader TEMPLATE_LOADER = new TemplateLoader();
 
-   private static void registerLoaderEvents() {
-      WorldRenderEvents.END.register((End)ctx -> SignRenderManager.endFrame());
-      ClientTickEvents.END_WORLD_TICK.register(WorldUtil.EVENT_LISTENER::onEndTick);
-      SpecialGuiElementRegistry.register(ctx -> new SignGuiElementRenderer(ctx.vertexConsumers()));
-   }
+    public static final String API_V1 = "ebe_v1";
 
-   public static void reload(ReloadType type) {
-      load();
-      if (type == ReloadType.WORLD) {
-         MinecraftClient.getInstance().worldRenderer.reload();
-      } else if (type == ReloadType.RESOURCES) {
-         MinecraftClient.getInstance().reloadResources();
-      }
-   }
+    @Override
+    public void onInitializeClient() {
+        initClient();
+        EBEEvents.RESOURCE_RELOAD.register(EnhancedBlockEntityRegistry::reloadModels);
+        LOG.info("Initializing Enhanced Block Entities");
+        EBESetup.applyRenderLayers();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_LEVEL_TICK.register(WorldUtil.EVENT_LISTENER::onEndTick);
+        registerLoaderEvents();
+    }
 
-   public static void load() {
-      CONFIG.load();
-      EnhancedBlockEntityRegistry.clear();
-      ResourceUtil.resetBasePack();
-      ResourceUtil.resetTopLevelPack();
-      if (CONFIG.renderEnhancedChests) {
-         EBESetup.setupChests();
-         EBESetup.setupRRPChests();
-      }
+    @SuppressWarnings("unchecked")
+    private static void initClient() {
+        Platform.forEachApiEntrypoint(API_V1, Consumer.class,
+                (modId, init) -> init.accept((Runnable) EnhancedBlockEntities::load));
 
-      if (CONFIG.renderEnhancedSigns) {
-         EBESetup.setupSigns();
-         EBESetup.setupRRPSigns();
-      }
+//? if < 26.4 {
+        /*ConditionalItemModelProperties.ID_MAPPER.put(EBEUtil.id("ebe_is_christmas"), EBEIsChristmasProperty.CODEC);
+*///?}
 
-      if (CONFIG.renderEnhancedBells) {
-         EBESetup.setupBells();
-         EBESetup.setupRRPBells();
-      }
+        ModelIdentifiers.init();
+        EBESetup.setupResourceProviders();
 
-      if (CONFIG.renderEnhancedBeds) {
-         EBESetup.setupBeds();
-         EBESetup.setupRRPBeds();
-      }
+        load();
 
-      if (CONFIG.renderEnhancedShulkerBoxes) {
-         EBESetup.setupShulkerBoxes();
-         EBESetup.setupRRPShulkerBoxes();
-      }
+    }
 
-      if (CONFIG.renderEnhancedDecoratedPots) {
-         EBESetup.setupDecoratedPots();
-         EBESetup.setupRRPDecoratedPots();
-      }
-   }
+    private static void registerLoaderEvents() {
+//? if < 26.2 {
+        /*PictureInPictureRendererRegistry.register(ctx -> new SignGuiElementRenderer(ctx.bufferSource()));
+*///?}
+//? if >= 26.2 {
+        PictureInPictureRendererRegistry.register(ctx -> new SignGuiElementRenderer());
+//?}
+    }
+
+    public static void reload(ReloadType type) {
+        load();
+        if (type == ReloadType.WORLD) {
+//? if < 26.2 {
+            /*Minecraft.getInstance().levelRenderer.allChanged();
+*///?}
+//? if >= 26.2 {
+            Minecraft.getInstance().levelExtractor.allChanged();
+//?}
+        } else if (type == ReloadType.RESOURCES) {
+            Minecraft.getInstance().reloadResourcePacks();
+        }
+    }
+
+    public static void load() {
+        CONFIG.load();
+
+        EnhancedBlockEntityRegistry.clear();
+        ResourceUtil.resetBasePack();
+        ResourceUtil.resetTopLevelPack();
+
+        if (CONFIG.renderEnhancedChests) {
+            EBESetup.setupChests();
+            EBESetup.setupRRPChests();
+        }
+
+        if (CONFIG.renderEnhancedSigns) {
+            EBESetup.setupSigns();
+            EBESetup.setupRRPSigns();
+        }
+
+        if (CONFIG.renderEnhancedBells) {
+            EBESetup.setupBells();
+            EBESetup.setupRRPBells();
+        }
+
+        //? if < 26.2 {
+        /*if (CONFIG.renderEnhancedBeds) {
+            EBESetup.setupBeds();
+            EBESetup.setupRRPBeds();
+        }
+        *///?}
+
+        if (CONFIG.renderEnhancedShulkerBoxes) {
+            EBESetup.setupShulkerBoxes();
+            EBESetup.setupRRPShulkerBoxes();
+        }
+
+        if (CONFIG.renderEnhancedDecoratedPots) {
+            EBESetup.setupDecoratedPots();
+            EBESetup.setupRRPDecoratedPots();
+        }
+    }
 }

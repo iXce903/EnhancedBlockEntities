@@ -2,110 +2,99 @@ package foundationgames.enhancedblockentities.config.gui.option;
 
 import foundationgames.enhancedblockentities.ReloadType;
 import foundationgames.enhancedblockentities.config.EBEConfig;
+import foundationgames.enhancedblockentities.util.EBEUtil;
 import foundationgames.enhancedblockentities.util.GuiUtil;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.MathHelper;
-import org.jetbrains.annotations.Nullable;
 
 public final class EBEOption {
-   private static final Text NEWLINE = Text.of("\n");
-   private static final String OPTION_VALUE = "options.generic_value";
-   private static final String DIVIDER = "text.ebe.option_value_division";
-   private static final String OVERRIDDEN = "warning.ebe.overridden";
-   public final String key;
-   public final boolean hasValueComments;
-   public final Text comment;
-   public final ReloadType reloadType;
-   public final TextPalette palette;
-   @Nullable
-   public final EBEConfig.Override override;
-   private final List<String> values;
-   private final int defaultValue;
-   private int selected;
-   private Tooltip tooltip = null;
-   private Text text = null;
+    private static final Component NEWLINE = Component.nullToEmpty("\n");
+    private static final String OPTION_VALUE = "options.generic_value";
+    private static final String DIVIDER = "text.ebe.option_value_division";
+    private static final String OVERRIDDEN = "warning.ebe.overridden";
 
-   public EBEOption(String key, List<String> values, EBEOption.ConfigView config, boolean hasValueComments, TextPalette palette, ReloadType reloadType) {
-      this.key = key;
-      this.values = values;
-      this.defaultValue = MathHelper.clamp(values.indexOf(config.configValues.getProperty(key)), 0, values.size());
-      this.override = config.overrides.get(key);
-      this.selected = this.defaultValue;
-      this.hasValueComments = hasValueComments;
-      this.palette = palette;
-      this.reloadType = reloadType;
-      String commentKey = I18n.translate(String.format("option.ebe.%s.comment", key), new Object[0]);
-      this.comment = GuiUtil.shorten(commentKey, 20);
-   }
+    public final String key;
+    public final boolean hasValueComments;
+    public final Component comment;
+    public final ReloadType reloadType;
+    public final TextPalette palette;
+    public final @Nullable EBEConfig.Override override;
 
-   public String getValue() {
-      return this.values.get(this.selected);
-   }
+    private final List<String> values;
+    private final int defaultValue;
 
-   public String getOptionKey() {
-      return String.format("option.ebe.%s", this.key);
-   }
+    private int selected;
+    private Tooltip tooltip = null;
+    private Component text = null;
 
-   public String getValueKey() {
-      return String.format("value.ebe.%s", this.getValue());
-   }
+    public EBEOption(String key, List<String> values, ConfigView config, boolean hasValueComments, TextPalette palette, ReloadType reloadType) {
+        this.key = key;
+        this.values = values;
+        this.defaultValue = EBEUtil.clamp(values.indexOf(config.configValues.getProperty(key)), 0, values.size());
+        this.override = config.overrides.get(key);
+        this.selected = this.defaultValue;
+        this.hasValueComments = hasValueComments;
+        this.palette = palette;
+        this.reloadType = reloadType;
 
-   public Text getText() {
-      MutableText option = Text.translatable(this.getOptionKey()).styled(style -> style.withColor(this.isDefault() ? 16777215 : 16767582));
-      MutableText value = Text.translatable(this.getValueKey())
-         .styled(style -> style.withColor(this.palette.getColor((float)this.selected / this.values.size())));
-      if (this.text == null) {
-         this.text = option.append(Text.translatable("text.ebe.option_value_division").append(value));
-      }
+        String commentKey = I18n.get(String.format("option.ebe.%s.comment", key));
+        comment = GuiUtil.shorten(commentKey, 20);
+    }
 
-      return this.text;
-   }
+    public String getValue() {
+        return values.get(selected);
+    }
 
-   public Tooltip getTooltip() {
-      if (this.tooltip == null) {
-         if (this.override != null) {
-            MutableText text = Text.translatable("warning.ebe.overridden", new Object[]{this.override.modResponsible()})
-               .formatted(new Formatting[]{Formatting.RED, Formatting.UNDERLINE});
-            if (this.override.reason() != null) {
-               text.append(NEWLINE).append(this.override.reason());
+    public String getOptionKey() {
+        return String.format("option.ebe.%s", key);
+    }
+
+    public String getValueKey() {
+        return String.format("value.ebe.%s", getValue());
+    }
+
+    public Component getText() {
+        var option = Component.translatable(this.getOptionKey()).withStyle(style -> style.withColor(isDefault() ? 0xFFFFFF : 0xFFDA5E));
+        var value = Component.translatable(this.getValueKey()).withStyle(style -> style.withColor(this.palette.getColor((float)this.selected / this.values.size())));
+
+        if (text == null) text = option.append(Component.translatable(DIVIDER).append(value));
+        return text;
+    }
+
+    public Tooltip getTooltip() {
+        if (tooltip == null) {
+            if (override != null) {
+                var text = Component.translatable(OVERRIDDEN, override.modResponsible())
+                        .withStyle(ChatFormatting.RED, ChatFormatting.UNDERLINE);
+                if (override.reason() != null) {
+                    text.append(NEWLINE).append(override.reason());
+                }
+
+                tooltip = Tooltip.create(text);
             }
+            else if (hasValueComments) tooltip = Tooltip.create(Component.translatable(String.format("option.ebe.%s.valueComment.%s", key, getValue())).append(NEWLINE).append(comment.plainCopy()));
+            else tooltip = Tooltip.create(comment.plainCopy());
+        }
+        return tooltip;
+    }
 
-            this.tooltip = Tooltip.of(text);
-         } else if (this.hasValueComments) {
-            this.tooltip = Tooltip.of(
-               Text.translatable(String.format("option.ebe.%s.valueComment.%s", this.key, this.getValue()))
-                  .append(NEWLINE)
-                  .append(this.comment.copyContentOnly())
-            );
-         } else {
-            this.tooltip = Tooltip.of(this.comment.copyContentOnly());
-         }
-      }
+    public void next() {
+        selected++;
+        if (selected >= values.size()) selected = 0;
+        tooltip = null;
+        text = null;
+    }
 
-      return this.tooltip;
-   }
+    public boolean isDefault() {
+        return selected == defaultValue;
+    }
 
-   public void next() {
-      this.selected++;
-      if (this.selected >= this.values.size()) {
-         this.selected = 0;
-      }
-
-      this.tooltip = null;
-      this.text = null;
-   }
-
-   public boolean isDefault() {
-      return this.selected == this.defaultValue;
-   }
-
-   public record ConfigView(Properties configValues, Map<String, EBEConfig.Override> overrides) {
-   }
+    public record ConfigView(Properties configValues, Map<String, EBEConfig.Override> overrides) {}
 }

@@ -1,6 +1,6 @@
 {
 	"parent": "block/block",
-	"textures": { "particle": "#pattern" },
+	"textures": {"particle": "minecraft:block/terracotta"},
 	"elements": [
 		{
 			"from": [1, 0, 1],

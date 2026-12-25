@@ -1,37 +1,40 @@
 package foundationgames.enhancedblockentities.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import foundationgames.enhancedblockentities.client.render.BlockEntityRendererOverride;
 import foundationgames.enhancedblockentities.mixin.AbstractSignBlockEntityRenderAccessor;
-import net.minecraft.block.AbstractSignBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.SignRenderState;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 public class SignBlockEntityRendererOverride extends BlockEntityRendererOverride {
-   @Override
-   public void render(
-      BlockEntityRenderer<BlockEntity> renderer,
-      BlockEntity blockEntity,
-      float tickDelta,
-      MatrixStack matrices,
-      VertexConsumerProvider output,
-      int light,
-      int overlay
-   ) {
-      if (blockEntity instanceof SignBlockEntity entity) {
-         BlockState state = entity.getCachedState();
-         AbstractSignBlock block = (AbstractSignBlock)state.getBlock();
-         AbstractSignBlockEntityRenderAccessor sign = (AbstractSignBlockEntityRenderAccessor)renderer;
-         sign.enhanced_bes$applyTransforms(matrices, -block.getRotationDegrees(state), state);
-         sign.enhanced_bes$renderText(
-            entity.getPos(), entity.getFrontText(), matrices, output, light, entity.getTextLineHeight(), entity.getMaxTextWidth(), true
-         );
-         sign.enhanced_bes$renderText(
-            entity.getPos(), entity.getBackText(), matrices, output, light, entity.getTextLineHeight(), entity.getMaxTextWidth(), false
-         );
-      }
-   }
+    public SignBlockEntityRendererOverride() {}
+
+    @Override
+    public void render(BlockEntityRenderer<BlockEntity, ?> renderer, BlockEntityRenderState renderState, BlockEntity blockEntity, float tickDelta, PoseStack matrices, SubmitNodeCollector output, int light, int overlay) {
+        if (blockEntity instanceof SignBlockEntity entity) {
+            var state = entity.getBlockState();
+            SignBlock block = (SignBlock) state.getBlock();
+            var sign = (AbstractSignBlockEntityRenderAccessor) renderer;
+            var signState = (SignRenderState) renderState;
+
+            if (signState.frontText != null) {
+                matrices.pushPose();
+                matrices.mulPose(signState.transformations.frontText());
+                sign.enhanced_bes$submitSignText(signState, matrices, output, signState.frontText);
+                matrices.popPose();
+            }
+
+            if (signState.backText != null) {
+                matrices.pushPose();
+                matrices.mulPose(signState.transformations.backText());
+                sign.enhanced_bes$submitSignText(signState, matrices, output, signState.backText);
+                matrices.popPose();
+            }
+        }
+    }
 }

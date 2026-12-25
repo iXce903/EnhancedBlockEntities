@@ -1,37 +1,54 @@
 package foundationgames.enhancedblockentities.config.gui.widget;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.AbstractTextWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractStringWidget;
+import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.network.chat.Component;
 
-public class SectionTextWidget extends AbstractTextWidget {
-   public SectionTextWidget(Text message, TextRenderer textRenderer) {
-      this(0, 0, 200, 20, message, textRenderer);
-   }
+public class SectionTextWidget extends AbstractStringWidget {
+    public SectionTextWidget(Component message, Font textRenderer) {
+        this(0, 0, 200, 20, message, textRenderer);
+    }
 
-   public SectionTextWidget(int x, int y, int width, int height, Text message, TextRenderer textRenderer) {
-      super(x, y, width, height, message, textRenderer);
-      this.active = false;
-   }
+    public SectionTextWidget(int x, int y, int width, int height, Component message, Font textRenderer) {
+        super(x, y, width, height, message, textRenderer);
+        this.active = false;
+    }
 
-   public void renderWidget(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-      int white = -1;
-      TextRenderer font = this.getTextRenderer();
-      Text msg = this.getMessage();
-      int l = this.getX();
-      int w = this.getWidth();
-      int r = l + w;
-      int y = this.getY() + this.getHeight() - 6;
-      int tx = l + w / 2;
-      int ty = y - 9 / 2;
-      int tw = font.getWidth(msg);
-      int ml = l + (w - tw) / 2 - 5;
-      int mr = ml + tw + 10;
-      l++;
-      r--;
-      context.fill(l, y, ml, y + 2, -1);
-      context.fill(mr, y, r, y + 2, -1);
-      context.drawCenteredTextWithShadow(font, msg, tx, ty, -1);
-   }
+    @Override
+    public void visitLines(ActiveTextCollector collector) {
+    }
+
+    @Override
+//? if < 26.4 {
+    /*public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+*///?}
+//? if >= 26.4 {
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+//?}
+        final int white = 0xFFFFFFFF;
+        var font = this.getFont();
+        var msg = this.getMessage();
+
+        int l = this.getX();
+        int w = this.getWidth();
+        int r = l + w;
+        int y = (this.getY() + this.getHeight()) - 6;
+
+        int tx = l + (w / 2);
+        int ty = y - (font.lineHeight / 2);
+        int tw = font.width(msg);
+
+        int ml = l + ((w - tw) / 2) - 5;
+        int mr = ml + tw + 10;
+
+        l += 1;
+        r -= 1;
+
+        context.fill(l, y, ml, y + 2, white);
+        context.fill(mr, y, r, y + 2, white);
+
+        context.centeredText(font, msg, tx, ty, 0xFFFFFFFF);
+    }
 }

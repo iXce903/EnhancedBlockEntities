@@ -10,164 +10,223 @@ import foundationgames.enhancedblockentities.config.gui.widget.SectionTextWidget
 import foundationgames.enhancedblockentities.config.gui.widget.WidgetRowListWidget;
 import foundationgames.enhancedblockentities.util.EBEUtil;
 import foundationgames.enhancedblockentities.util.GuiUtil;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.GridWidget;
-import net.minecraft.client.gui.widget.GridWidget.Adder;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.screen.ScreenTexts;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 
 public class EBEConfigScreen extends Screen {
-   private WidgetRowListWidget optionsWidget;
-   private final List<EBEOption> options = new ArrayList<>();
-   private final Screen parent;
-   private static final ImmutableList<String> BOOLEAN_OPTIONS = ImmutableList.of("true", "false");
-   private static final ImmutableList<String> ALLOWED_FORCED_DISABLED = ImmutableList.of("allowed", "forced", "disabled");
-   private static final ImmutableList<String> SIGN_TEXT_OPTIONS = ImmutableList.of("smart", "all", "most", "some", "few");
-   private static final Text HOLD_SHIFT = Text.translatable("text.ebe.descriptions").formatted(new Formatting[]{Formatting.GRAY, Formatting.ITALIC});
-   private static final Text CHEST_OPTIONS_TITLE = Text.translatable("text.ebe.chest_options");
-   private static final Text SIGN_OPTIONS_TITLE = Text.translatable("text.ebe.sign_options");
-   private static final Text BELL_OPTIONS_TITLE = Text.translatable("text.ebe.bell_options");
-   private static final Text BED_OPTIONS_TITLE = Text.translatable("text.ebe.bed_options");
-   private static final Text SHULKER_BOX_OPTIONS_TITLE = Text.translatable("text.ebe.shulker_box_options");
-   private static final Text DECORATED_POT_OPTIONS_TITLE = Text.translatable("text.ebe.decorated_pot_options");
-   private static final Text ADVANCED_TITLE = Text.translatable("text.ebe.advanced");
-   private static final Text DUMP_LABEL = Text.translatable("option.ebe.dump");
-   private final Text dumpTooltip = GuiUtil.shorten(I18n.translate("option.ebe.dump.comment", new Object[0]), 20);
+    private WidgetRowListWidget optionsWidget;
+    private final List<EBEOption> options = new ArrayList<>();
+    private final Screen parent;
 
-   public EBEConfigScreen(Screen screen) {
-      super(Text.translatable("screen.ebe.config"));
-      this.parent = screen;
-   }
+    private static final ImmutableList<String> BOOLEAN_OPTIONS = ImmutableList.of("true", "false");
+    private static final ImmutableList<String> ALLOWED_FORCED_DISABLED = ImmutableList.of("allowed", "forced", "disabled");
+    private static final ImmutableList<String> SIGN_TEXT_OPTIONS = ImmutableList.of("smart", "all", "most", "some", "few");
 
-   protected void init() {
-      super.init();
-      this.optionsWidget = new WidgetRowListWidget(this.client, this.width, this.height - 69, 34, 316, 20);
-      this.options.clear();
-      this.addOptions();
-      this.addDrawableChild(this.optionsWidget);
-      GridWidget menuButtons = new GridWidget();
-      menuButtons.setColumnSpacing(4);
-      Adder menuButtonAdder = menuButtons.createAdder(3);
-      menuButtonAdder.add(ButtonWidget.builder(ScreenTexts.CANCEL, button -> this.close()).size(100, 20).build());
-      menuButtonAdder.add(ButtonWidget.builder(Text.translatable("text.ebe.apply"), button -> this.applyChanges()).size(100, 20).build());
-      menuButtonAdder.add(ButtonWidget.builder(ScreenTexts.DONE, button -> {
-         this.applyChanges();
-         this.close();
-      }).size(100, 20).build());
-      menuButtons.refreshPositions();
-      menuButtons.setPosition((this.width - menuButtons.getWidth()) / 2, this.height - 27);
-      menuButtons.forEachChild(child -> {
-         child.setNavigationOrder(1);
-         this.addDrawableChild(child);
-      });
-   }
+    private static final Component HOLD_SHIFT = Component.translatable("text.ebe.descriptions").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+    private static final Component CHEST_OPTIONS_TITLE = Component.translatable("text.ebe.chest_options");
+    private static final Component SIGN_OPTIONS_TITLE = Component.translatable("text.ebe.sign_options");
+    private static final Component BELL_OPTIONS_TITLE = Component.translatable("text.ebe.bell_options");
+    private static final Component BED_OPTIONS_TITLE = Component.translatable("text.ebe.bed_options");
+    private static final Component SHULKER_BOX_OPTIONS_TITLE = Component.translatable("text.ebe.shulker_box_options");
+    private static final Component DECORATED_POT_OPTIONS_TITLE = Component.translatable("text.ebe.decorated_pot_options");
+    private static final Component ADVANCED_TITLE = Component.translatable("text.ebe.advanced");
 
-   protected void renderDarkening(DrawContext context) {
-      this.renderDarkening(context, 0, 0, this.width, 34);
-      this.renderDarkening(context, 0, this.height - 35, this.width, 35);
-   }
+    private static final Component DUMP_LABEL = Component.translatable("option.ebe.dump");
 
-   public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-      super.render(context, mouseX, mouseY, deltaTicks);
-      context.drawCenteredTextWithShadow(this.textRenderer, this.title, (int)(this.width * 0.5), 8, -1);
-      context.drawCenteredTextWithShadow(this.textRenderer, HOLD_SHIFT, (int)(this.width * 0.5), 21, -1);
-   }
+    private final Component dumpTooltip = GuiUtil.shorten(I18n.get("option.ebe.dump.comment"), 20);
 
-   public void close() {
-      this.client.setScreen(this.parent);
-   }
+    public EBEConfigScreen(Screen screen) {
+        super(Component.translatable("screen.ebe.config"));
+        parent = screen;
+    }
 
-   public void applyChanges() {
-      EBEConfig config = EnhancedBlockEntities.CONFIG;
-      Properties properties = new Properties();
-      AtomicReference<ReloadType> type = new AtomicReference<>(ReloadType.NONE);
-      this.options.forEach(option -> {
-         if (!option.isDefault()) {
-            type.set(type.get().or(option.reloadType));
-         }
+    @Override
+    protected void init() {
+        super.init();
 
-         properties.setProperty(option.key, option.getValue());
-      });
-      config.readFrom(properties);
-      config.save();
-      EnhancedBlockEntities.reload(type.get());
-   }
+        this.optionsWidget = new WidgetRowListWidget(this.minecraft, this.width, this.height - 69, 34, 316, 20);
+        this.options.clear();
 
-   public void addOptions() {
-      Properties config = new Properties();
-      EnhancedBlockEntities.CONFIG.writeTo(config);
-      EBEOption.ConfigView configView = new EBEOption.ConfigView(config, EnhancedBlockEntities.CONFIG.overrides);
-      TextRenderer textRenderer = this.client.textRenderer;
-      this.optionsWidget.add(new SectionTextWidget(CHEST_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget
-         .add(this.option(new EBEOption("render_enhanced_chests", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(this.option(new EBEOption("chest_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget
-         .add(
-            this.option(new EBEOption("experimental_chests", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)),
-            this.option(new EBEOption("christmas_chests", ALLOWED_FORCED_DISABLED, configView, true, TextPalette.rainbow(0.35F), ReloadType.WORLD))
-         );
-      this.optionsWidget.add(new SectionTextWidget(SIGN_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget.add(this.option(new EBEOption("render_enhanced_signs", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget
-         .add(this.option(new EBEOption("sign_text_rendering", SIGN_TEXT_OPTIONS, configView, true, TextPalette.rainbow(0.45F), ReloadType.NONE)));
-      this.optionsWidget
-         .add(
-            this.option(new EBEOption("experimental_signs", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)),
-            this.option(new EBEOption("sign_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES))
-         );
-      this.optionsWidget.add(new SectionTextWidget(BELL_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget.add(this.option(new EBEOption("render_enhanced_bells", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(this.option(new EBEOption("bell_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(new SectionTextWidget(BED_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget.add(this.option(new EBEOption("render_enhanced_beds", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget
-         .add(
-            this.option(new EBEOption("experimental_beds", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)),
-            this.option(new EBEOption("bed_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES))
-         );
-      this.optionsWidget.add(new SectionTextWidget(SHULKER_BOX_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget
-         .add(this.option(new EBEOption("render_enhanced_shulker_boxes", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(this.option(new EBEOption("shulker_box_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(new SectionTextWidget(DECORATED_POT_OPTIONS_TITLE, textRenderer));
-      this.optionsWidget
-         .add(this.option(new EBEOption("render_enhanced_decorated_pots", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(this.option(new EBEOption("decorated_pot_ao", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(new SectionTextWidget(ADVANCED_TITLE, textRenderer));
-      this.optionsWidget
-         .add(this.option(new EBEOption("force_resource_pack_compat", BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)));
-      this.optionsWidget.add(ButtonWidget.builder(DUMP_LABEL, b -> {
-         try {
-            EBEUtil.dumpResources();
-         } catch (IOException var2x) {
-            EnhancedBlockEntities.LOG.error(var2x);
-         }
-      }).tooltip(Tooltip.of(this.dumpTooltip)).build());
-   }
+        addOptions();
+        this.addRenderableWidget(optionsWidget);
 
-   private ButtonWidget option(EBEOption option) {
-      this.options.add(option);
-      ButtonWidget button = ButtonWidget.builder(option.getText(), b -> {
-         option.next();
-         b.setMessage(option.getText());
-         b.setTooltip(option.getTooltip());
-      }).tooltip(option.getTooltip()).build();
-      if (option.override != null) {
-         button.active = false;
-      }
+        var menuButtons = new GridLayout();
+        menuButtons.columnSpacing(4);
 
-      return button;
-   }
+        var menuButtonAdder = menuButtons.createRowHelper(3);
+
+        menuButtonAdder.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose())
+                .size(100, 20).build());
+        menuButtonAdder.addChild(Button.builder(Component.translatable("text.ebe.apply"), button -> this.applyChanges())
+                .size(100, 20).build());
+        menuButtonAdder.addChild(Button.builder(CommonComponents.GUI_DONE,
+                button -> {
+                    applyChanges();
+                    onClose();
+                })
+                .size(100, 20).build());
+
+        menuButtons.arrangeElements();
+        menuButtons.setPosition((this.width - menuButtons.getWidth()) / 2, this.height - 27);
+        menuButtons.visitWidgets((child) -> {
+            child.setTabOrderGroup(1);
+            this.addRenderableWidget(child);
+        });
+    }
+
+    @Override
+    protected void extractMenuBackground(GuiGraphicsExtractor context) {
+        extractMenuBackground(context, 0, 0, this.width, 34);
+        extractMenuBackground(context, 0, this.height - 35, this.width, 35);
+    }
+
+    @Override
+//? if < 26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
+*///?}
+//? if >= 26.4 {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
+//?}
+
+        context.centeredText(this.font, this.title, (int)(this.width * 0.5), 8, 0xFFFFFFFF);
+        context.centeredText(this.font, HOLD_SHIFT, (int)(this.width * 0.5), 21, 0xFFFFFFFF);
+    }
+
+    @Override
+    public void onClose() {
+//? if < 26.2 {
+        /*this.minecraft.setScreen(parent);
+*///?}
+//? if >= 26.2 {
+        this.minecraft.setScreenAndShow(parent);
+//?}
+    }
+
+    public void applyChanges() {
+        EBEConfig config = EnhancedBlockEntities.CONFIG;
+        Properties properties = new Properties();
+        AtomicReference<ReloadType> type = new AtomicReference<>(ReloadType.NONE);
+        options.forEach(option -> {
+            if (!option.isDefault()) {
+                type.set(type.get().or(option.reloadType));
+            }
+            properties.setProperty(option.key, option.getValue());
+        });
+        config.readFrom(properties);
+        config.save();
+        EnhancedBlockEntities.reload(type.get());
+    }
+
+    public void addOptions() {
+        Properties config = new Properties();
+        EnhancedBlockEntities.CONFIG.writeTo(config);
+
+        final var configView = new EBEOption.ConfigView(config, EnhancedBlockEntities.CONFIG.overrides);
+        final var textRenderer = this.minecraft.font;
+
+        optionsWidget.add(new SectionTextWidget(CHEST_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_CHESTS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.CHEST_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.EXPERIMENTAL_CHESTS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ), option(
+                new EBEOption(EBEConfig.CHRISTMAS_CHESTS_KEY, ALLOWED_FORCED_DISABLED, configView, true, TextPalette.rainbow(0.35f), ReloadType.WORLD)
+        ));
+
+        optionsWidget.add(new SectionTextWidget(SIGN_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_SIGNS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.SIGN_TEXT_RENDERING_KEY, SIGN_TEXT_OPTIONS, configView, true, TextPalette.rainbow(0.45f), ReloadType.NONE)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.EXPERIMENTAL_SIGNS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ), option(
+                new EBEOption(EBEConfig.SIGN_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+
+        optionsWidget.add(new SectionTextWidget(BELL_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_BELLS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.BELL_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+
+        //? if < 26.2 {
+        /*optionsWidget.add(new SectionTextWidget(BED_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_BEDS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.EXPERIMENTAL_BEDS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ), option(
+                new EBEOption(EBEConfig.BED_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        *///?}
+
+        optionsWidget.add(new SectionTextWidget(SHULKER_BOX_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_SHULKER_BOXES_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.SHULKER_BOX_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+
+        optionsWidget.add(new SectionTextWidget(DECORATED_POT_OPTIONS_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.RENDER_ENHANCED_DECORATED_POTS_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.DECORATED_POT_AO_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+
+        optionsWidget.add(new SectionTextWidget(ADVANCED_TITLE, textRenderer));
+        optionsWidget.add(option(
+                new EBEOption(EBEConfig.FORCE_RESOURCE_PACK_COMPAT_KEY, BOOLEAN_OPTIONS, configView, false, TextPalette.ON_OFF, ReloadType.RESOURCES)
+        ));
+        optionsWidget.add(Button.builder(DUMP_LABEL, b -> {
+            try {
+                EBEUtil.dumpResources();
+            } catch (IOException e) {
+                EnhancedBlockEntities.LOG.error(e);
+            }
+        }).tooltip(Tooltip.create(dumpTooltip)).build());
+    }
+
+    private Button option(EBEOption option) {
+        options.add(option);
+
+        var button = Button.builder(option.getText(), b -> {
+            option.next();
+            b.setMessage(option.getText());
+            b.setTooltip(option.getTooltip());
+        }).tooltip(option.getTooltip()).build();
+
+        if (option.override != null) {
+            button.active = false;
+        }
+
+        return button;
+    }
 }

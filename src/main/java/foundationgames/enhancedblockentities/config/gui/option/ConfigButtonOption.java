@@ -2,48 +2,70 @@ package foundationgames.enhancedblockentities.config.gui.option;
 
 import com.mojang.serialization.Codec;
 import foundationgames.enhancedblockentities.config.gui.screen.EBEConfigScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.option.SimpleOption;
-import net.minecraft.client.option.SimpleOption.Callbacks;
-import net.minecraft.client.option.SimpleOption.TooltipFactory;
-import net.minecraft.text.Text;
 
 public class ConfigButtonOption {
-   public static SimpleOption<?> getOption(Screen parent) {
-      return new SimpleOption(
-         "option.ebe.config",
-         SimpleOption.emptyTooltip(),
-         (title, object) -> title,
-         new ConfigButtonOption.ConfigButtonCallbacks(parent),
-         Optional.empty(),
-         value -> {}
-      );
-   }
+    public static OptionInstance<?> getOption(Screen parent) {
+        return new OptionInstance<>(
+            "option.ebe.config",
+            OptionInstance.noTooltip(),
+            (title, object) -> title,
+            new ConfigButtonCallbacks<>(parent),
+            Optional.empty(),
+            value -> {
+            }
+        );
+    }
 
-   private record ConfigButtonCallbacks<T>(Screen parent) implements Callbacks<T> {
-      public Function<SimpleOption<T>, ClickableWidget> getWidgetCreator(
-         TooltipFactory<T> tooltipFactory, GameOptions gameOptions, int x, int y, int width, Consumer<T> changeCallback
-      ) {
-         return option -> ButtonWidget.builder(
-               Text.translatable("option.ebe.config"), b -> MinecraftClient.getInstance().setScreen(new EBEConfigScreen(this.parent))
-            )
-            .dimensions(x, y, width, 20)
-            .build();
-      }
+    private record ConfigButtonCallbacks<T>(Screen parent) implements OptionInstance.ValueSet<T> {
+//? if < 26.2 {
+        /*@Override
+        public Function<OptionInstance<T>, AbstractWidget> createButton(OptionInstance.TooltipSupplier<T> tooltipFactory, Options gameOptions, int x, int y, int width, Consumer<T> changed) {
+            return (option) -> this.createConfigButton(x, y, width);
+        }
+*///?}
+//? if >= 26.2 && < 26.4 {
+        /*@Override
+        public Function<OptionInstance<T>, AbstractWidget> createButton(OptionInstance.TooltipSupplier<T> tooltipFactory, Options gameOptions, int x, int y, int width, OptionInstance.ValueUpdateListener<? super T> changed) {
+            return (option) -> this.createConfigButton(x, y, width);
+        }
+*///?}
+//? if >= 26.4 {
+        @Override
+        public OptionInstance.ButtonFactory<T> buttonFactory() {
+            return (option, tooltipFactory, gameOptions, x, y, width, changed) -> this.createConfigButton(x, y, width);
+        }
+//?}
 
-      public Optional<T> validate(T value) {
-         return Optional.empty();
-      }
+        private AbstractWidget createConfigButton(int x, int y, int width) {
+            return Button.builder(Component.translatable("option.ebe.config"), b -> {
+//? if < 26.2 {
+                /*Minecraft.getInstance().setScreen(new EBEConfigScreen(parent));
+*///?}
+//? if >= 26.2 {
+                Minecraft.getInstance().setScreenAndShow(new EBEConfigScreen(parent));
+//?}
+            }).bounds(x, y, width, 20).build();
+        }
 
-      public Codec<T> codec() {
-         return null;
-      }
-   }
+        @Override
+        public Optional<T> validateValue(T value) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Codec<T> codec() {
+            return null;
+        }
+    }
 }

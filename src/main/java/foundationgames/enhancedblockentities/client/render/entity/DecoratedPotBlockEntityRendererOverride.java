@@ -1,107 +1,103 @@
 package foundationgames.enhancedblockentities.client.render.entity;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMap.Builder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import foundationgames.enhancedblockentities.client.model.ModelIdentifiers;
 import foundationgames.enhancedblockentities.client.render.BlockEntityRendererOverride;
 import foundationgames.enhancedblockentities.util.EBEUtil;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotPattern;
+
 import java.util.Map;
-import net.minecraft.block.DecoratedPotPattern;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.DecoratedPotBlockEntity;
-import net.minecraft.block.entity.Sherds;
-import net.minecraft.block.entity.DecoratedPotBlockEntity.WobbleType;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.model.BlockStateModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 
 public class DecoratedPotBlockEntityRendererOverride extends BlockEntityRendererOverride {
-   public static final float WOBBLE_STRENGTH = 0.015625F;
-   private BlockStateModel baseModel = null;
-   private Map<RegistryKey<DecoratedPotPattern>, BlockStateModel[]> potPatternModels = null;
+    public static final float WOBBLE_STRENGTH = 1f / 64;
 
-   private void tryGetModels() {
-      if (this.baseModel == null) {
-         this.baseModel = ModelIdentifiers.getBakedModel(ModelIdentifiers.DECORATED_POT_BASE);
-      }
+    private BlockStateModel baseModel = null;
+    private Map<ResourceKey<DecoratedPotPattern>, BlockStateModel[]> potPatternModels = null;
 
-      if (this.potPatternModels == null) {
-         Builder<RegistryKey<DecoratedPotPattern>, BlockStateModel[]> builder = ImmutableMap.builder();
-         EBEUtil.potPatternKeys().forEach(k -> {
-            Identifier[] patternModelIDs = ModelIdentifiers.POTTERY_PATTERNS.get(k);
-            BlockStateModel[] patternPerFaceModels = new BlockStateModel[patternModelIDs.length];
+    private void tryGetModels() {
+        if (this.baseModel == null) {
+            this.baseModel = ModelIdentifiers.getBakedModel(ModelIdentifiers.DECORATED_POT_BASE);
+        }
 
-            for (int i = 0; i < patternModelIDs.length; i++) {
-               patternPerFaceModels[i] = ModelIdentifiers.getBakedModel(patternModelIDs[i]);
+        if (this.potPatternModels == null) {
+            var builder = ImmutableMap.<ResourceKey<DecoratedPotPattern>, BlockStateModel[]>builder();
+
+            EBEUtil.potPatternKeys().forEach(k -> {
+                var patternModelIDs = ModelIdentifiers.POTTERY_PATTERNS.get(k);
+                BlockStateModel[] patternPerFaceModels = new BlockStateModel[patternModelIDs.length];
+
+                for (int i = 0; i < patternModelIDs.length; i++) {
+                    patternPerFaceModels[i] = ModelIdentifiers.getBakedModel(patternModelIDs[i]);
+                }
+
+                builder.put(k, patternPerFaceModels);
+            });
+
+            this.potPatternModels = builder.build();
+        }
+    }
+
+    @Override
+    public void render(BlockEntityRenderer<BlockEntity, ?> renderer, BlockEntityRenderState renderState, BlockEntity blockEntity, float tickDelta, PoseStack matrices, SubmitNodeCollector output, int light, int overlay) {
+        tryGetModels();
+
+        if (blockEntity instanceof DecoratedPotBlockEntity pot) {
+            matrices.pushPose();
+
+            var dir = pot.getDirection();
+
+            matrices.translate(0.5f, 0, 0.5f);
+            EBEUtil.rotate(matrices, Axis.YP.rotationDegrees(180 - EBEUtil.angle(dir)));
+            matrices.translate(-0.5f, 0, -0.5f);
+
+            var wobbleType = pot.lastWobbleStyle;
+            if (wobbleType != null && pot.getLevel() != null) {
+                float tilt = ((float)(pot.getLevel().getGameTime() - pot.wobbleStartedAtTick) + tickDelta) / (float)wobbleType.duration;
+                if (tilt >= 0.0F && tilt <= 1.0F) {
+                    if (wobbleType == DecoratedPotBlockEntity.WobbleStyle.POSITIVE) {
+                        float animPeriod = tilt * Mth.TWO_PI;
+
+                        float tiltX = -1.5f * (Mth.cos(animPeriod) + 0.5f) * Mth.sin(animPeriod * 0.5f);
+                        matrices.rotateAround(Axis.XP.rotation(tiltX * WOBBLE_STRENGTH), 0.5f, 0f, 0.5f);
+
+                        float tiltZ = Mth.sin(animPeriod);
+                        matrices.rotateAround(Axis.ZP.rotation(tiltZ * WOBBLE_STRENGTH), 0.5f, 0f, 0.5f);
+                    } else {
+                        float yaw = (1f - tilt) * Mth.sin(-tilt * 3 * Mth.PI) * 0.125f;
+                        matrices.rotateAround(Axis.YP.rotation(yaw), 0.5f, 0f, 0.5f);
+                    }
+                }
             }
 
-            builder.put(k, patternPerFaceModels);
-         });
-         this.potPatternModels = builder.build();
-      }
-   }
+            var sherds = pot.getDecorations();
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices, this.baseModel, light, overlay);
 
-   @Override
-   public void render(
-      BlockEntityRenderer<BlockEntity> renderer,
-      BlockEntity blockEntity,
-      float tickDelta,
-      MatrixStack matrices,
-      VertexConsumerProvider output,
-      int light,
-      int overlay
-   ) {
-      this.tryGetModels();
-      if (blockEntity instanceof DecoratedPotBlockEntity pot) {
-         matrices.push();
-         Direction dir = pot.getHorizontalFacing();
-         matrices.translate(0.5F, 0.0F, 0.5F);
-         EBEUtil.rotate(matrices, RotationAxis.POSITIVE_Y.rotationDegrees(180 - EBEUtil.angle(dir)));
-         matrices.translate(-0.5F, 0.0F, -0.5F);
-         WobbleType wobbleType = pot.lastWobbleType;
-         if (wobbleType != null && pot.getWorld() != null) {
-            float tilt = ((float)(pot.getWorld().getTime() - pot.lastWobbleTime) + tickDelta) / wobbleType.lengthInTicks;
-            if (tilt >= 0.0F && tilt <= 1.0F) {
-               if (wobbleType == WobbleType.POSITIVE) {
-                  float animPeriod = tilt * (float) (Math.PI * 2);
-                  float tiltX = -1.5F * (MathHelper.cos(animPeriod) + 0.5F) * MathHelper.sin(animPeriod * 0.5F);
-                  matrices.multiply(RotationAxis.POSITIVE_X.rotation(tiltX * 0.015625F), 0.5F, 0.0F, 0.5F);
-                  float tiltZ = MathHelper.sin(animPeriod);
-                  matrices.multiply(RotationAxis.POSITIVE_Z.rotation(tiltZ * 0.015625F), 0.5F, 0.0F, 0.5F);
-               } else {
-                  float yaw = (1.0F - tilt) * MathHelper.sin(-tilt * 3.0F * (float) Math.PI) * 0.125F;
-                  matrices.multiply(RotationAxis.POSITIVE_Y.rotation(yaw), 0.5F, 0.0F, 0.5F);
-               }
-            }
-         }
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices,
+                    this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.back()))[0], light, overlay);
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices,
+                    this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.left()))[1], light, overlay);
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices,
+                    this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.right()))[2], light, overlay);
+            EBEUtil.renderBakedModel(output, blockEntity.getBlockState(), matrices,
+                    this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.front()))[3], light, overlay);
 
-         Sherds sherds = pot.getSherds();
-         EBEUtil.renderBakedModel(output, blockEntity.getCachedState(), matrices, this.baseModel, light, overlay);
-         EBEUtil.renderBakedModel(
-            output, blockEntity.getCachedState(), matrices, this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.back()))[0], light, overlay
-         );
-         EBEUtil.renderBakedModel(
-            output, blockEntity.getCachedState(), matrices, this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.left()))[1], light, overlay
-         );
-         EBEUtil.renderBakedModel(
-            output, blockEntity.getCachedState(), matrices, this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.right()))[2], light, overlay
-         );
-         EBEUtil.renderBakedModel(
-            output, blockEntity.getCachedState(), matrices, this.potPatternModels.get(EBEUtil.potPatternFromSherd(sherds.front()))[3], light, overlay
-         );
-         matrices.pop();
-      }
-   }
+            matrices.popPose();
+        }
+    }
 
-   @Override
-   public void onModelsReload() {
-      this.baseModel = null;
-      this.potPatternModels = null;
-   }
+    @Override
+    public void onModelsReload() {
+        this.baseModel = null;
+        this.potPatternModels = null;
+    }
 }

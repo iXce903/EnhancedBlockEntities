@@ -5,3 +5,7 @@ run/
 *.iml
 .vscode/
 recovery/
+
+deps/*.jar
+*.log
+verification/*.result

@@ -1,78 +1,96 @@
 package foundationgames.enhancedblockentities.config.gui.widget;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
+
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Selectable;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.gui.widget.ElementListWidget;
-import net.minecraft.client.gui.widget.GridWidget;
-import net.minecraft.client.gui.widget.GridWidget.Adder;
 
-public class WidgetRowListWidget extends ElementListWidget<WidgetRowListWidget.Entry> {
-   public static final int SPACING = 3;
-   public final int rowWidth;
-   public final int rowHeight;
+public class WidgetRowListWidget extends ContainerObjectSelectionList<WidgetRowListWidget.Entry> {
+    public static final int SPACING = 3;
 
-   public WidgetRowListWidget(MinecraftClient mc, int w, int h, int y, int rowWidth, int rowHeight) {
-      super(mc, w, h, y, rowHeight + 3);
-      this.rowWidth = rowWidth;
-      this.rowHeight = rowHeight;
-   }
+    public final int rowWidth;
+    public final int rowHeight;
 
-   public void add(ClickableWidget... widgets) {
-      if (widgets.length != 0) {
-         GridWidget grid = new GridWidget();
-         grid.setColumnSpacing(3);
-         Adder adder = grid.createAdder(widgets.length);
-         int width = (this.rowWidth - (widgets.length - 1) * 3) / widgets.length;
+    public WidgetRowListWidget(Minecraft mc, int w, int h, int y, int rowWidth, int rowHeight) {
+        super(mc, w, h, y, rowHeight + SPACING);
+        this.rowWidth = rowWidth;
+        this.rowHeight = rowHeight;
+    }
 
-         for (ClickableWidget widget : widgets) {
-            widget.setDimensions(width, this.rowHeight);
-            adder.add(widget);
-         }
+    public void add(AbstractWidget ... widgets) {
+        if (widgets.length == 0) return;
 
-         grid.refreshPositions();
-         this.addEntry(new WidgetRowListWidget.Entry(grid));
-      }
-   }
+        var grid = new GridLayout();
+        grid.columnSpacing(SPACING);
+        var adder = grid.createRowHelper(widgets.length);
 
-   public int getRowWidth() {
-      return this.rowWidth;
-   }
+        int width = (this.rowWidth - ((widgets.length - 1) * SPACING)) / widgets.length;
 
-   protected int getScrollbarX() {
-      return this.width - 6;
-   }
+        for (var widget : widgets) {
+            widget.setSize(width, this.rowHeight);
+            adder.addChild(widget);
+        }
 
-   protected void drawMenuListBackground(DrawContext context) {
-   }
+        grid.arrangeElements();
 
-   public static class Entry extends net.minecraft.client.gui.widget.ElementListWidget.Entry<WidgetRowListWidget.Entry> {
-      private final GridWidget widget;
-      private final List<ClickableWidget> children = new ArrayList<>();
+        this.addEntry(new Entry(grid));
+    }
 
-      public Entry(GridWidget widget) {
-         this.widget = widget;
-         widget.forEachChild(this.children::add);
-      }
+    @Override
+    public int getRowWidth() {
+        return rowWidth;
+    }
 
-      public List<? extends Element> children() {
-         return this.children;
-      }
+    @Override
+    protected int scrollBarX() {
+        return this.width - 6;
+    }
 
-      public List<? extends Selectable> selectableChildren() {
-         return this.children;
-      }
+    @Override
+    protected void extractListBackground(GuiGraphicsExtractor context) {
+    }
 
-      public void render(
-         DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickProgress
-      ) {
-         this.widget.setPosition(x - 3, y);
-         this.widget.refreshPositions();
-         this.widget.forEachChild(c -> c.render(context, mouseX, mouseY, tickProgress));
-      }
-   }
+    public static class Entry extends ContainerObjectSelectionList.Entry<Entry> {
+        private final GridLayout widget;
+        private final List<AbstractWidget> children = new ArrayList<>();
+
+        public Entry(GridLayout widget) {
+            this.widget = widget;
+            widget.visitWidgets(children::add);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return this.children;
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return this.children;
+        }
+
+        @Override
+//? if < 26.4 {
+        /*public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+*///?}
+//? if >= 26.4 {
+        public void extractContent(GuiGraphicsExtractor context, boolean hovered) {
+//?}
+            this.widget.setPosition(this.getContentX() - 3, this.getContentY());
+            this.widget.arrangeElements();
+
+//? if < 26.4 {
+            /*this.widget.visitWidgets(c -> c.extractRenderState(context, mouseX, mouseY, tickDelta));
+*///?}
+//? if >= 26.4 {
+            this.widget.visitWidgets(c -> c.extractRenderState(context));
+//?}
+        }
+    }
 }
