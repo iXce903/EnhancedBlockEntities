@@ -1,0 +1,18 @@
+Enhanced Block Entities | Unofficial Fabric port | 1.21.x
+Copyright 2021 FoundationGames, LGPLv3
+Enhanced Block Entities Reloaded contributors include Mat0u5.
+Modified by iXce903 on 2026-12-25.
+Recovered the Fabric 1.21.8 sources using Loom, Vineflower and Yarn. Repaired mixins, rendering, configuration and particle textures. The recovered mod was recorded as LGPLv3. The original binary is not included.
+Updated attribution, translations, license packaging and project links.
+
+Upstream projects and resources
+https://github.com/FoundationGames/EnhancedBlockEntities/tree/b0b202a18a1acbddfc038e5403bde973bece7c98
+https://github.com/Mat0u5/EnhancedBlockEntitiesReloaded/tree/f5412251a2c394268034350cd84fb64547b75f8e
+
+Mod license: GNU Lesser General Public License version 3 (LICENSE),
+incorporating the terms of GNU General Public License version 3 (COPYING).
+Distributed without warranty. This fork is not an official upstream release.
+Source code and build scripts: https://github.com/iXce903/EnhancedBlockEntities/tree/1.21.x
+The corresponding source for each binary is available under its release tag.
+The Gradle wrapper is distributed separately under Apache License 2.0
+(see LICENSE-Gradle.txt). Minecraft and optional mods are not included.

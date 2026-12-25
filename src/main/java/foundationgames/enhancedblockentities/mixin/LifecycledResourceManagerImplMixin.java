@@ -1,0 +1,66 @@
+package foundationgames.enhancedblockentities.mixin;
+
+import foundationgames.enhancedblockentities.util.EBEUtil;
+import foundationgames.enhancedblockentities.util.ResourceUtil;
+import foundationgames.enhancedblockentities.util.hacks.ExperimentalSetup;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resource.LifecycledResourceManagerImpl;
+import net.minecraft.resource.NamespaceResourceManager;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourcePack;
+import net.minecraft.resource.ResourceType;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.At.Shift;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin({LifecycledResourceManagerImpl.class})
+public abstract class LifecycledResourceManagerImplMixin {
+   @Shadow
+   @Final
+   private Map<String, NamespaceResourceManager> subManagers;
+
+   @ModifyVariable(
+      method = {"<init>"},
+      at = @At(
+         value = "INVOKE",
+         target = "Ljava/util/List;copyOf(Ljava/util/Collection;)Ljava/util/List;",
+         shift = Shift.BEFORE
+      ),
+      ordinal = 0
+   )
+   private List<ResourcePack> enhanced_bes$injectBasePack(List<ResourcePack> old) {
+      ArrayList<ResourcePack> packs = new ArrayList<>(old);
+      int idx = 0;
+      if (packs.size() > 0) {
+         do {
+            idx++;
+         } while (idx < packs.size() && !EBEUtil.isVanillaResourcePack(packs.get(idx - 1)));
+      }
+
+      packs.add(idx, ResourceUtil.getBasePack());
+      return packs;
+   }
+
+   @Inject(
+      method = {"<init>"},
+      at = {@At("TAIL")}
+   )
+   private void enhanced_bes$injectTopLevelPack(ResourceType type, List<ResourcePack> packs, CallbackInfo ci) {
+      ExperimentalSetup.cacheResources((ResourceManager)this);
+      ExperimentalSetup.setup();
+      this.addPack(type, ResourceUtil.getTopLevelPack());
+   }
+
+   private void addPack(ResourceType type, ResourcePack pack) {
+      for (String namespace : pack.getNamespaces(type)) {
+         this.subManagers.computeIfAbsent(namespace, n -> new NamespaceResourceManager(type, n)).addPack(pack);
+      }
+   }
+}

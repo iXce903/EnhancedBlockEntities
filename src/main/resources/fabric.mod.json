@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "enhancedblockentities",
+  "version": "${version}",
+  "name": "Enhanced Block Entities",
+  "description": "Unofficial Fabric port of Enhanced Block Entities. Optimizes block entity rendering.",
+  "authors": [
+    "FoundationGames"
+  ],
+  "contributors": [
+    "Mat0u5",
+    "iXce903"
+  ],
+  "contact": {
+    "homepage": "https://github.com/iXce903/EnhancedBlockEntities",
+    "sources": "https://github.com/iXce903/EnhancedBlockEntities/tree/1.21.x",
+    "issues": "https://github.com/iXce903/EnhancedBlockEntities/issues"
+  },
+  "license": "LGPL-3.0-only",
+  "icon": "assets/enhancedblockentities/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "foundationgames.enhancedblockentities.EnhancedBlockEntities"
+    ],
+    "modmenu": [
+      "foundationgames.enhancedblockentities.config.gui.EBEModMenuPlugin"
+    ]
+  },
+  "mixins": [
+    "enhancedblockentities.mixins.json",
+    "enhancedblockentities.sodium.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "fabric-api": ">=0.128.2",
+    "minecraft": ">=1.21.6 <=1.21.8"
+  },
+  "breaks": {
+    "optifabric": "*"
+  },
+  "accessWidener": "enhancedblockentities.accesswidener"
+}
